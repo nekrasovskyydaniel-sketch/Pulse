@@ -523,3 +523,170 @@ a {
   text-align: center;
   padding: 48px 0;
 }
+
+/* Dashboard: date-range filter */
+.date-range-filter {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 20px;
+}
+
+/* Dashboard: stat tiles */
+.stat-tile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.stat-tile {
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-separator);
+  border-radius: var(--radius-lg);
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+}
+
+.stat-tile-label {
+  font-size: 13px;
+  color: var(--color-label-secondary);
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.stat-tile-value {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* Revenue bar chart */
+.revenue-chart-wrap {
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-separator);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 20px 24px 44px;
+  margin-bottom: 24px;
+}
+
+.revenue-chart-title {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 20px;
+}
+
+.revenue-chart-plot {
+  position: relative;
+  height: 200px;
+  overflow: visible;
+  margin-left: 44px;
+}
+
+.revenue-chart-gridline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--color-separator);
+}
+
+.revenue-chart-y-label {
+  position: absolute;
+  left: -44px;
+  top: -7px;
+  width: 38px;
+  text-align: right;
+}
+
+.revenue-chart-axis-label {
+  font-size: 10px;
+  color: var(--color-label-tertiary);
+  white-space: nowrap;
+}
+
+.revenue-chart-bar-slot {
+  position: absolute;
+  bottom: 0;
+  top: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.revenue-chart-bar {
+  position: absolute;
+  bottom: 0;
+  width: 20px;
+  max-width: 60%;
+  border-radius: 4px 4px 0 0;
+  background: var(--color-accent);
+  transition: opacity 0.1s ease;
+}
+
+.revenue-chart-bar.hovered {
+  opacity: 0.75;
+}
+
+.revenue-chart-value-label {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-label);
+  white-space: nowrap;
+}
+
+.revenue-chart-x-label {
+  position: absolute;
+  bottom: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.revenue-chart-tooltip {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-bottom: 6px;
+  background: #000;
+  color: #fff;
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  z-index: 5;
+  box-shadow: var(--shadow-md);
+}
+
+/* Ranked bar list (e.g. doctor utilization) */
+.ranked-bar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ranked-bar-row {
+  display: grid;
+  grid-template-columns: 140px 1fr 70px;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.ranked-bar-track {
+  height: 10px;
+  background: var(--color-fill);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.ranked-bar-fill {
+  height: 100%;
+  background: var(--color-accent);
+  border-radius: var(--radius-pill);
+}

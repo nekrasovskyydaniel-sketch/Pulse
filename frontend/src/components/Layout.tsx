@@ -13,11 +13,17 @@ const ADMIN_PERMISSIONS = [
 export function Layout() {
   const { user, logout, hasPermission } = useAuth();
   const canSeeAdmin = ADMIN_PERMISSIONS.some((key) => hasPermission(key));
+  const canSeeDashboard = hasPermission("stats:read");
 
   return (
     <div className="app-shell">
       <aside className="sidebar">
         <div className="sidebar-brand">Pulse</div>
+        {canSeeDashboard && (
+          <NavLink to="/dashboard" className={({ isActive }) => `sidebar-link${isActive ? " active" : ""}`}>
+            Dashboard
+          </NavLink>
+        )}
         <NavLink to="/patients" className={({ isActive }) => `sidebar-link${isActive ? " active" : ""}`}>
           Patienten
         </NavLink>

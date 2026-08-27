@@ -197,6 +197,7 @@ export const PERMISSIONS = [
   { key: "invoices:read", description: "Rechnungen einsehen und exportieren" },
   { key: "invoices:write", description: "Rechnungen erstellen, bearbeiten und mahnen" },
   { key: "goae_codes:manage", description: "GOÄ-Ziffern-Stammdaten verwalten" },
+  { key: "stats:read", description: "Statistiken und Dashboard einsehen" },
 ] as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[number]["key"];
@@ -372,3 +373,38 @@ export const invoiceSchema = z.object({
   items: z.array(invoiceItemSchema),
 });
 export type Invoice = z.infer<typeof invoiceSchema>;
+
+// ---------------------------------------------------------------------------
+// Statistiken / Dashboard (Phase 4) — ausschließlich aggregierte Kennzahlen,
+// keine einzelpatientenbezogenen Daten.
+// ---------------------------------------------------------------------------
+
+export const statsOverviewSchema = z.object({
+  revenueCents: z.number().int(),
+  outstandingCents: z.number().int(),
+  appointmentCount: z.number().int(),
+  newPatientCount: z.number().int(),
+});
+export type StatsOverview = z.infer<typeof statsOverviewSchema>;
+
+export const revenueByPeriodEntrySchema = z.object({
+  periodStart: z.string(),
+  revenueCents: z.number().int(),
+});
+export type RevenueByPeriodEntry = z.infer<typeof revenueByPeriodEntrySchema>;
+
+export const topGoaeCodeEntrySchema = z.object({
+  code: z.string(),
+  description: z.string(),
+  count: z.number().int(),
+  revenueCents: z.number().int(),
+});
+export type TopGoaeCodeEntry = z.infer<typeof topGoaeCodeEntrySchema>;
+
+export const doctorUtilizationEntrySchema = z.object({
+  doctorId: z.string().uuid(),
+  doctorName: z.string(),
+  appointmentCount: z.number().int(),
+  bookedMinutes: z.number().int(),
+});
+export type DoctorUtilizationEntry = z.infer<typeof doctorUtilizationEntrySchema>;

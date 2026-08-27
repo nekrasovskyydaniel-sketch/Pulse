@@ -81,3 +81,12 @@ Startversion, die vor dem produktiven Einsatz gegen das Schema der jeweiligen
 Verrechnungsstelle geprüft werden muss. Die mitgelieferte GOÄ-Ziffernliste
 („Verwaltung" → „GOÄ-Ziffern") ist eine kleine Beispielmenge, kein
 vollständiges Gebührenverzeichnis.
+
+## Statistiken / Dashboard
+
+Der Nav-Punkt „Dashboard" (sichtbar mit der Berechtigung `stats:read`, per
+Default nur für die Admin-Rolle) zeigt Umsatz, Außenstände, Terminanzahl und
+Neupatienten für einen wählbaren Zeitraum, ein Umsatz-Balkendiagramm, die
+häufigsten GOÄ-Ziffern sowie die Terminauslastung je Behandler. Alle
+Endpunkte liefern ausschließlich aggregierte Werte — keine Einzelpatienten-
+oder Namensdaten.

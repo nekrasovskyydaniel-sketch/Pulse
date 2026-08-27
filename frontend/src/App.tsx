@@ -7,6 +7,7 @@ import { PatientsPage } from "./pages/PatientsPage.js";
 import { PatientDetailPage } from "./pages/PatientDetailPage.js";
 import { AppointmentsPage } from "./pages/AppointmentsPage.js";
 import { AdminPage } from "./pages/admin/AdminPage.js";
+import { DashboardPage } from "./pages/DashboardPage.js";
 
 export function App() {
   return (
@@ -17,6 +18,9 @@ export function App() {
           <Route path="/patients" element={<PatientsPage />} />
           <Route path="/patients/:id" element={<PatientDetailPage />} />
           <Route path="/appointments" element={<AppointmentsPage />} />
+          <Route element={<RequireAnyPermission permissions={["stats:read"]} />}>
+            <Route path="/dashboard" element={<DashboardPage />} />
+          </Route>
           <Route
             element={
               <RequireAnyPermission

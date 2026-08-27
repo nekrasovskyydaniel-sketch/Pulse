@@ -15,6 +15,7 @@ import rolesRoutes from "./modules/roles/roles.routes.js";
 import auditLogRoutes from "./modules/audit/audit.routes.js";
 import goaeCodesRoutes from "./modules/goaeCodes/goaeCodes.routes.js";
 import invoicesRoutes from "./modules/invoices/invoices.routes.js";
+import statsRoutes from "./modules/stats/stats.routes.js";
 
 export function buildApp() {
   const app = Fastify({
@@ -45,6 +46,7 @@ export function buildApp() {
   app.register(auditLogRoutes);
   app.register(goaeCodesRoutes);
   app.register(invoicesRoutes);
+  app.register(statsRoutes);
 
   app.addHook("onReady", async () => {
     await ensurePermissionsSeeded();
