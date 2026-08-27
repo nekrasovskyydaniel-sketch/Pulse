@@ -31,6 +31,9 @@ export const AppointmentType = [
 ] as const;
 export type AppointmentType = (typeof AppointmentType)[number];
 
+export const InvoiceStatus = ["DRAFT", "SENT", "PAID", "OVERDUE", "CANCELLED"] as const;
+export type InvoiceStatus = (typeof InvoiceStatus)[number];
+
 // ---------------------------------------------------------------------------
 // Auth
 // ---------------------------------------------------------------------------
@@ -191,6 +194,9 @@ export const PERMISSIONS = [
   { key: "roles:manage", description: "Rollen und Berechtigungen verwalten" },
   { key: "org_units:manage", description: "Organisationseinheiten verwalten" },
   { key: "audit:read", description: "Audit-Log einsehen" },
+  { key: "invoices:read", description: "Rechnungen einsehen und exportieren" },
+  { key: "invoices:write", description: "Rechnungen erstellen, bearbeiten und mahnen" },
+  { key: "goae_codes:manage", description: "GOÄ-Ziffern-Stammdaten verwalten" },
 ] as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[number]["key"];
@@ -209,7 +215,7 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
   },
   {
     name: "Arzt",
-    description: "Behandlung: Patienten, Fälle und Termine",
+    description: "Behandlung: Patienten, Fälle, Termine und Abrechnung",
     permissions: [
       "patients:read",
       "patients:write",
@@ -217,12 +223,22 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
       "cases:write",
       "appointments:read",
       "appointments:write",
+      "invoices:read",
+      "invoices:write",
     ],
   },
   {
     name: "Praxispersonal",
-    description: "Empfang/MFA: Patienten und Termine, ohne Fallbearbeitung",
-    permissions: ["patients:read", "patients:write", "cases:read", "appointments:read", "appointments:write"],
+    description: "Empfang/MFA: Patienten, Termine und Abrechnung, ohne Fallbearbeitung",
+    permissions: [
+      "patients:read",
+      "patients:write",
+      "cases:read",
+      "appointments:read",
+      "appointments:write",
+      "invoices:read",
+      "invoices:write",
+    ],
   },
 ];
 
@@ -285,3 +301,74 @@ export const auditLogEntrySchema = z.object({
   createdAt: z.string(),
 });
 export type AuditLogEntry = z.infer<typeof auditLogEntrySchema>;
+
+// ---------------------------------------------------------------------------
+// GOÄ-Abrechnung: Ziffern-Stammdaten, Rechnungen, Rechnungspositionen
+// ---------------------------------------------------------------------------
+
+export const goaeCodeSchema = z.object({
+  id: z.string().uuid(),
+  code: z.string(),
+  description: z.string(),
+  points: z.string(), // Decimal als String übertragen, um Präzision zu erhalten
+  category: z.string().nullable(),
+});
+export type GoaeCode = z.infer<typeof goaeCodeSchema>;
+
+export const createGoaeCodeInputSchema = z.object({
+  code: z.string().min(1).max(20),
+  description: z.string().min(1).max(300),
+  points: z.string().regex(/^\d+(\.\d{1,2})?$/, "points must be a decimal with at most 2 places"),
+  category: z.string().max(100).optional().nullable(),
+});
+export type CreateGoaeCodeInput = z.infer<typeof createGoaeCodeInputSchema>;
+
+export const invoiceItemInputSchema = z.object({
+  goaeCodeId: z.string().uuid(),
+  factor: z.string().regex(/^\d(\.\d{1,2})?$/, "factor must be a decimal between 0 and 9 with at most 2 places"),
+  quantity: z.number().int().min(1).max(999).default(1),
+  justification: z.string().max(1000).optional().nullable(),
+});
+export type InvoiceItemInput = z.infer<typeof invoiceItemInputSchema>;
+
+export const invoiceItemSchema = z.object({
+  id: z.string().uuid(),
+  goaeCodeId: z.string().uuid(),
+  goaeCode: goaeCodeSchema,
+  factor: z.string(),
+  quantity: z.number().int(),
+  justification: z.string().nullable(),
+  amountCents: z.number().int(),
+});
+export type InvoiceItem = z.infer<typeof invoiceItemSchema>;
+
+export const createInvoiceInputSchema = z.object({
+  caseId: z.string().uuid(),
+  dueAt: z.string().datetime().optional().nullable(),
+  items: z.array(invoiceItemInputSchema).min(1),
+});
+export type CreateInvoiceInput = z.infer<typeof createInvoiceInputSchema>;
+
+export const updateInvoiceInputSchema = z.object({
+  status: z.enum(InvoiceStatus).optional(),
+  dueAt: z.string().datetime().optional().nullable(),
+  items: z.array(invoiceItemInputSchema).min(1).optional(),
+});
+export type UpdateInvoiceInput = z.infer<typeof updateInvoiceInputSchema>;
+
+export const invoiceSchema = z.object({
+  id: z.string().uuid(),
+  organizationId: z.string().uuid(),
+  caseId: z.string().uuid(),
+  patientId: z.string().uuid(),
+  invoiceNumber: z.string(),
+  status: z.enum(InvoiceStatus),
+  issuedAt: z.string(),
+  dueAt: z.string().nullable(),
+  paidAt: z.string().nullable(),
+  reminderLevel: z.number().int(),
+  lastReminderAt: z.string().nullable(),
+  totalCents: z.number().int(),
+  items: z.array(invoiceItemSchema),
+});
+export type Invoice = z.infer<typeof invoiceSchema>;

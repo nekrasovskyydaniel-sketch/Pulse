@@ -68,3 +68,16 @@ npm run build
   einer groben Rolle; jede neu registrierte Praxis erhält automatisch die
   Standardrollen Admin/Arzt/Praxispersonal, anpassbar unter „Verwaltung" →
   „Rollen & Rechte"
+
+## GOÄ-Abrechnung
+
+Aus einem Behandlungsfall (Patienten-Detailseite → Tab „Fälle") lässt sich
+eine Rechnung mit einer oder mehreren GOÄ-Positionen erstellen. Der Betrag
+wird serverseitig aus Punktzahl × amtlichem Punktwert × Steigerungsfaktor ×
+Menge berechnet (`backend/src/lib/goae.ts`); Faktoren über 2,3 verlangen eine
+Begründung. Jede Rechnung kann als PDF oder als vereinfachter,
+PADneXt-orientierter XML-Export heruntergeladen werden — Letzterer ist eine
+Startversion, die vor dem produktiven Einsatz gegen das Schema der jeweiligen
+Verrechnungsstelle geprüft werden muss. Die mitgelieferte GOÄ-Ziffernliste
+(„Verwaltung" → „GOÄ-Ziffern") ist eine kleine Beispielmenge, kein
+vollständiges Gebührenverzeichnis.

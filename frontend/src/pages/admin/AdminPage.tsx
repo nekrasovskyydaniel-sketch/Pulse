@@ -5,13 +5,15 @@ import { RolesPermissionsPanel } from "./RolesPermissionsPanel.js";
 import { AdminUsersPanel } from "./AdminUsersPanel.js";
 import { OrganizationUnitsPanel } from "./OrganizationUnitsPanel.js";
 import { AuditLogPanel } from "./AuditLogPanel.js";
+import { GoaeCodesPanel } from "./GoaeCodesPanel.js";
 
-type TabId = "roles" | "users" | "units" | "audit";
+type TabId = "roles" | "users" | "units" | "goae" | "audit";
 
 const TABS: { id: TabId; label: string; permission: PermissionKey }[] = [
   { id: "roles", label: "Rollen & Rechte", permission: "roles:manage" },
   { id: "users", label: "Benutzer", permission: "users:manage" },
   { id: "units", label: "Organisationseinheiten", permission: "org_units:manage" },
+  { id: "goae", label: "GOÄ-Ziffern", permission: "goae_codes:manage" },
   { id: "audit", label: "Audit-Log", permission: "audit:read" },
 ];
 
@@ -39,6 +41,7 @@ export function AdminPage() {
       {activeTab === "roles" && <RolesPermissionsPanel />}
       {activeTab === "users" && <AdminUsersPanel />}
       {activeTab === "units" && <OrganizationUnitsPanel />}
+      {activeTab === "goae" && <GoaeCodesPanel />}
       {activeTab === "audit" && <AuditLogPanel />}
       {!activeTab && <div className="empty-state">Keine Berechtigung für Verwaltungsbereiche.</div>}
     </div>

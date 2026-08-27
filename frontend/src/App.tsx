@@ -18,7 +18,11 @@ export function App() {
           <Route path="/patients/:id" element={<PatientDetailPage />} />
           <Route path="/appointments" element={<AppointmentsPage />} />
           <Route
-            element={<RequireAnyPermission permissions={["users:manage", "roles:manage", "org_units:manage", "audit:read"]} />}
+            element={
+              <RequireAnyPermission
+                permissions={["users:manage", "roles:manage", "org_units:manage", "goae_codes:manage", "audit:read"]}
+              />
+            }
           >
             <Route path="/admin" element={<AdminPage />} />
           </Route>

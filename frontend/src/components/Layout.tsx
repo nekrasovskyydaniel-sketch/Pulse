@@ -2,7 +2,13 @@ import { NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.js";
 import { LivePill } from "./LivePill.js";
 
-const ADMIN_PERMISSIONS = ["users:manage", "roles:manage", "org_units:manage", "audit:read"] as const;
+const ADMIN_PERMISSIONS = [
+  "users:manage",
+  "roles:manage",
+  "org_units:manage",
+  "goae_codes:manage",
+  "audit:read",
+] as const;
 
 export function Layout() {
   const { user, logout, hasPermission } = useAuth();

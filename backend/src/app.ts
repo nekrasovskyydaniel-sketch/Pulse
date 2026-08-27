@@ -3,6 +3,7 @@ import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import { env } from "./env.js";
 import { ensurePermissionsSeeded } from "./lib/rbac.js";
+import { ensureGoaeCodesSeeded } from "./lib/goaeSeedData.js";
 import authenticatePlugin from "./plugins/authenticate.js";
 import authRoutes from "./modules/auth/auth.routes.js";
 import patientsRoutes from "./modules/patients/patients.routes.js";
@@ -12,6 +13,8 @@ import usersRoutes from "./modules/users/users.routes.js";
 import organizationUnitsRoutes from "./modules/organizationUnits/organizationUnits.routes.js";
 import rolesRoutes from "./modules/roles/roles.routes.js";
 import auditLogRoutes from "./modules/audit/audit.routes.js";
+import goaeCodesRoutes from "./modules/goaeCodes/goaeCodes.routes.js";
+import invoicesRoutes from "./modules/invoices/invoices.routes.js";
 
 export function buildApp() {
   const app = Fastify({
@@ -40,9 +43,12 @@ export function buildApp() {
   app.register(organizationUnitsRoutes);
   app.register(rolesRoutes);
   app.register(auditLogRoutes);
+  app.register(goaeCodesRoutes);
+  app.register(invoicesRoutes);
 
   app.addHook("onReady", async () => {
     await ensurePermissionsSeeded();
+    await ensureGoaeCodesSeeded();
   });
 
   app.get("/api/health", async () => ({ status: "ok" }));

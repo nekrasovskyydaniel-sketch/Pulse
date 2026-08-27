@@ -4,6 +4,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as patientsApi from "../api/patients.js";
 import * as casesApi from "../api/cases.js";
 import * as appointmentsApi from "../api/appointments.js";
+import { InvoiceList } from "../components/InvoiceList.js";
+import { InvoiceFormModal } from "../components/InvoiceFormModal.js";
+import { useAuth } from "../context/AuthContext.js";
 
 type Tab = "overview" | "cases" | "appointments" | "notes";
 
@@ -11,8 +14,11 @@ export function PatientDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { hasPermission } = useAuth();
   const [tab, setTab] = useState<Tab>("overview");
   const [notesDraft, setNotesDraft] = useState<string | null>(null);
+  const [expandedCaseId, setExpandedCaseId] = useState<string | null>(null);
+  const [invoicingCaseId, setInvoicingCaseId] = useState<string | null>(null);
 
   const { data: patient, isLoading } = useQuery({
     queryKey: ["patients", id],
@@ -140,16 +146,50 @@ export function PatientDetailPage() {
             + Neuer Fall
           </button>
           {cases?.length === 0 && <div className="empty-state">Keine Fälle vorhanden.</div>}
-          {cases?.map((c) => (
-            <div key={c.id} className="card" style={{ marginBottom: 10 }}>
-              <strong>{c.title}</strong>
-              <div className="patient-meta">
-                {c.status === "OPEN" ? "Offen" : "Abgeschlossen"} · eröffnet am{" "}
-                {new Date(c.openedAt).toLocaleDateString("de-DE")}
+          {cases?.map((c) => {
+            const isExpanded = expandedCaseId === c.id;
+            return (
+              <div key={c.id} className="card" style={{ marginBottom: 10 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <div>
+                    <strong>{c.title}</strong>
+                    <div className="patient-meta">
+                      {c.status === "OPEN" ? "Offen" : "Abgeschlossen"} · eröffnet am{" "}
+                      {new Date(c.openedAt).toLocaleDateString("de-DE")}
+                    </div>
+                  </div>
+                  {hasPermission("invoices:read") && (
+                    <button className="btn btn-secondary" onClick={() => setExpandedCaseId(isExpanded ? null : c.id)}>
+                      {isExpanded ? "Rechnungen verbergen" : "Rechnungen anzeigen"}
+                    </button>
+                  )}
+                </div>
+                {isExpanded && (
+                  <div style={{ marginTop: 14 }}>
+                    {hasPermission("invoices:write") && (
+                      <button
+                        className="btn btn-primary"
+                        style={{ marginBottom: 10 }}
+                        onClick={() => setInvoicingCaseId(c.id)}
+                      >
+                        + Neue Rechnung
+                      </button>
+                    )}
+                    <InvoiceList caseId={c.id} />
+                  </div>
+                )}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
+      )}
+
+      {invoicingCaseId && (
+        <InvoiceFormModal
+          caseId={invoicingCaseId}
+          onClose={() => setInvoicingCaseId(null)}
+          onCreated={() => queryClient.invalidateQueries({ queryKey: ["invoices", "case", invoicingCaseId] })}
+        />
       )}
 
       {tab === "appointments" && (

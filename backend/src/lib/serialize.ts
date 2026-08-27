@@ -1,9 +1,12 @@
-import type { Appointment, Case, OrganizationUnit, Patient, User } from "@prisma/client";
+import type { Appointment, Case, GoaeCode, Invoice, InvoiceItem, OrganizationUnit, Patient, User } from "@prisma/client";
 import { decryptNullable } from "./crypto.js";
 import type {
   AdminUser,
   Appointment as AppointmentDto,
   Case as CaseDto,
+  GoaeCode as GoaeCodeDto,
+  Invoice as InvoiceDto,
+  InvoiceItem as InvoiceItemDto,
   OrganizationUnit as OrganizationUnitDto,
   Patient as PatientDto,
   User as UserDto,
@@ -65,6 +68,49 @@ export function toOrganizationUnitDto(unit: OrganizationUnit): OrganizationUnitD
     name: unit.name,
     createdAt: unit.createdAt.toISOString(),
     updatedAt: unit.updatedAt.toISOString(),
+  };
+}
+
+export function toGoaeCodeDto(code: GoaeCode): GoaeCodeDto {
+  return {
+    id: code.id,
+    code: code.code,
+    description: code.description,
+    points: code.points.toString(),
+    category: code.category,
+  };
+}
+
+type InvoiceItemWithCode = InvoiceItem & { goaeCode: GoaeCode };
+type InvoiceWithItems = Invoice & { items: InvoiceItemWithCode[] };
+
+export function toInvoiceItemDto(item: InvoiceItemWithCode): InvoiceItemDto {
+  return {
+    id: item.id,
+    goaeCodeId: item.goaeCodeId,
+    goaeCode: toGoaeCodeDto(item.goaeCode),
+    factor: item.factor.toString(),
+    quantity: item.quantity,
+    justification: item.justification,
+    amountCents: item.amountCents,
+  };
+}
+
+export function toInvoiceDto(invoice: InvoiceWithItems): InvoiceDto {
+  return {
+    id: invoice.id,
+    organizationId: invoice.organizationId,
+    caseId: invoice.caseId,
+    patientId: invoice.patientId,
+    invoiceNumber: invoice.invoiceNumber,
+    status: invoice.status,
+    issuedAt: invoice.issuedAt.toISOString(),
+    dueAt: invoice.dueAt ? invoice.dueAt.toISOString() : null,
+    paidAt: invoice.paidAt ? invoice.paidAt.toISOString() : null,
+    reminderLevel: invoice.reminderLevel,
+    lastReminderAt: invoice.lastReminderAt ? invoice.lastReminderAt.toISOString() : null,
+    totalCents: invoice.totalCents,
+    items: invoice.items.map(toInvoiceItemDto),
   };
 }
 

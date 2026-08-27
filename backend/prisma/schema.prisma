@@ -45,6 +45,14 @@ enum AppointmentType {
   OTHER
 }
 
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
 /// Praxis / Standort. Vereinfachte Vorstufe der späteren "Organisationseinheiten" (Phase 2).
 model Organization {
   id        String   @id @default(uuid())
@@ -59,6 +67,8 @@ model Organization {
   auditLogs         AuditLog[]
   organizationUnits OrganizationUnit[]
   roles             Role[]
+  invoices          Invoice[]
+  invoiceSequences  InvoiceSequence[]
 
   @@map("organizations")
 }
@@ -198,6 +208,7 @@ model Patient {
 
   cases        Case[]
   appointments Appointment[]
+  invoices     Invoice[]
 
   @@index([organizationId])
   @@index([organizationId, lastName, firstName])
@@ -221,6 +232,7 @@ model Case {
   closedAt DateTime?
 
   appointments Appointment[]
+  invoices     Invoice[]
 
   @@index([organizationId])
   @@index([patientId])
@@ -281,4 +293,97 @@ model AuditLog {
   @@index([organizationId, createdAt])
   @@index([entityType, entityId])
   @@map("audit_logs")
+}
+
+/// GOÄ-Gebührenordnungsziffer (organisationsübergreifende Stammdaten). Der
+/// gesetzlich festgelegte Punktwert (Cent je Punkt) ist keine Spalte dieser
+/// Tabelle, sondern eine Konstante in src/lib/goae.ts — er gilt einheitlich
+/// für alle Praxen und ändert sich nur per Verordnung.
+model GoaeCode {
+  id          String  @id @default(uuid())
+  code        String  @unique
+  description String
+  points      Decimal @db.Decimal(8, 2)
+  category    String?
+
+  invoiceItems InvoiceItem[]
+
+  @@map("goae_codes")
+}
+
+/// Rechnung zu einem Behandlungsfall. `totalCents` ist denormalisiert
+/// (Summe der Positionen) für schnelle Listen-/Statistikabfragen (Phase 4).
+model Invoice {
+  id             String       @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  caseId String
+  case   Case   @relation(fields: [caseId], references: [id], onDelete: Restrict)
+
+  patientId String
+  patient   Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
+
+  invoiceNumber String
+  status        InvoiceStatus @default(DRAFT)
+
+  issuedAt DateTime  @default(now())
+  dueAt    DateTime?
+  paidAt   DateTime?
+
+  reminderLevel  Int       @default(0)
+  lastReminderAt DateTime?
+
+  totalCents Int @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  items InvoiceItem[]
+
+  @@unique([organizationId, invoiceNumber])
+  @@index([organizationId])
+  @@index([caseId])
+  @@index([patientId])
+  @@map("invoices")
+}
+
+/// Einzelne GOÄ-Position auf einer Rechnung.
+model InvoiceItem {
+  id        String  @id @default(uuid())
+  invoiceId String
+  invoice   Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  goaeCodeId String
+  goaeCode   GoaeCode @relation(fields: [goaeCodeId], references: [id], onDelete: Restrict)
+
+  factor   Decimal @db.Decimal(4, 2)
+  quantity Int     @default(1)
+
+  /// Pflicht bei Steigerungsfaktor > 2,3 (Regelhöchstsatz, GOÄ §5 Abs. 2)
+  justification String?
+
+  /// Zum Zeitpunkt der Erfassung berechneter Betrag (Punktzahl × Punktwert ×
+  /// Faktor × Menge, kaufmännisch auf ganze Cent gerundet). Wird nicht live
+  /// aus goaeCode.points neu berechnet, damit eine spätere Änderung der
+  /// Stammdaten bereits gestellte Rechnungen nicht rückwirkend verändert.
+  amountCents Int
+
+  createdAt DateTime @default(now())
+
+  @@index([invoiceId])
+  @@map("invoice_items")
+}
+
+/// Atomarer Zähler für fortlaufende, pro Praxis und Jahr eindeutige
+/// Rechnungsnummern (z. B. "R-2026-0007").
+model InvoiceSequence {
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  year       Int
+  lastNumber Int @default(0)
+
+  @@id([organizationId, year])
+  @@map("invoice_sequences")
 }
