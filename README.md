@@ -1,0 +1,65 @@
+# Pulse — Praxisverwaltungssystem (PVS)
+
+Praxisverwaltungssystem für Privatpraxen (GOÄ): Patienten- und Terminmanagement,
+mit Blick auf die spätere Erweiterung um Rechteverwaltung, GOÄ-Abrechnung,
+Statistiken und KI-gestützte Assistenzfunktionen.
+
+Siehe [`ARCHITECTURE.md`](./ARCHITECTURE.md) für die Architekturentscheidungen
+und den Phasenplan.
+
+## Struktur
+
+```
+/frontend   React + TypeScript (Vite) — UI
+/backend    Node.js + TypeScript (Fastify) — REST-API, Prisma/PostgreSQL
+/shared     Gemeinsame Zod-Schemas & TypeScript-Typen
+```
+
+## Voraussetzungen
+
+- Node.js 20+
+- PostgreSQL 16 (lokal oder via Docker)
+
+## Setup
+
+```bash
+npm install
+
+# Backend-Umgebungsvariablen konfigurieren
+cp backend/.env.example backend/.env
+# DATABASE_URL, JWT_SECRET und FIELD_ENCRYPTION_KEY in backend/.env anpassen
+# (Secrets generieren: openssl rand -hex 32)
+
+# Datenbankschema anwenden
+npm run prisma:migrate:dev --workspace backend
+
+# Optional: Demo-Daten einspielen (Login admin@pulse-demo.local / ChangeMe123!)
+npm run prisma:seed --workspace backend
+```
+
+## Entwicklung
+
+```bash
+npm run dev:backend   # http://localhost:4000
+npm run dev:frontend  # http://localhost:5173 (proxyt /api zum Backend)
+```
+
+## Qualitätssicherung
+
+```bash
+npm run typecheck
+npm run lint
+npm run test     # Backend-Integrationstests gegen eine echte PostgreSQL-Instanz
+npm run build
+```
+
+## Sicherheit
+
+- Passwort-Hashing mit Argon2id
+- JWT-basierte Authentifizierung, mandantenscharf (jede Anfrage ist auf die
+  `organizationId` des angemeldeten Nutzers beschränkt)
+- Sensible Patientenfelder (Versicherungsnummer, Allergien, Notizen) werden
+  auf Anwendungsebene mit AES-256-GCM verschlüsselt gespeichert
+- HSTS-Header über Helmet; TLS-Terminierung erfolgt beim Hosting-Provider
+- Jeder Zugriff auf Patientendaten erzeugt einen Eintrag im Audit-Log
+  (`audit_logs`), als Grundlage für die DSGVO-Nachweisbarkeit

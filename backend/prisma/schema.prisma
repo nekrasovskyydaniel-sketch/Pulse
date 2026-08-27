@@ -1,0 +1,197 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  DOCTOR
+  STAFF
+}
+
+enum PatientSex {
+  MALE
+  FEMALE
+  DIVERSE
+  UNKNOWN
+}
+
+enum CaseStatus {
+  OPEN
+  CLOSED
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+  NO_SHOW
+}
+
+enum AppointmentType {
+  CONSULTATION
+  FOLLOW_UP
+  PROCEDURE
+  EMERGENCY
+  OTHER
+}
+
+/// Praxis / Standort. Vereinfachte Vorstufe der späteren "Organisationseinheiten" (Phase 2).
+model Organization {
+  id        String   @id @default(uuid())
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users        User[]
+  patients     Patient[]
+  cases        Case[]
+  appointments Appointment[]
+  auditLogs    AuditLog[]
+
+  @@map("organizations")
+}
+
+/// Praxispersonal / Ärzte. `role` ist ein Platzhalter für die granulare
+/// Rollen-/Rechte-Tabelle aus Phase 2 (roles/permissions/role_permissions/user_roles).
+model User {
+  id             String   @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  email        String   @unique
+  passwordHash String
+  firstName    String
+  lastName     String
+  role         UserRole @default(STAFF)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  appointments Appointment[] @relation("DoctorAppointments")
+  auditLogs    AuditLog[]
+
+  @@index([organizationId])
+  @@map("users")
+}
+
+/// Patientenstammdaten. `insuranceNumber`, `allergies` und `notes` werden auf
+/// Anwendungsebene AES-256-GCM-verschlüsselt gespeichert (siehe src/lib/crypto.ts)
+/// und daher als String (Base64: iv.tag.ciphertext) statt Klartext abgelegt.
+model Patient {
+  id             String   @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  firstName   String
+  lastName    String
+  dateOfBirth DateTime
+  sex         PatientSex @default(UNKNOWN)
+  phone       String?
+  email       String?
+  addressLine String?
+
+  /// Verschlüsselt (AES-256-GCM), siehe crypto.ts
+  insuranceNumberEnc String?
+  /// Verschlüsselt (AES-256-GCM), siehe crypto.ts
+  allergiesEnc String?
+  /// Verschlüsselt (AES-256-GCM), siehe crypto.ts
+  notesEnc String?
+
+  isFavorite Boolean @default(false)
+  deletedAt  DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  cases        Case[]
+  appointments Appointment[]
+
+  @@index([organizationId])
+  @@index([organizationId, lastName, firstName])
+  @@map("patients")
+}
+
+/// Behandlungsfall.
+model Case {
+  id             String   @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  patientId String
+  patient   Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  title       String
+  description String?
+  status      CaseStatus @default(OPEN)
+
+  openedAt DateTime  @default(now())
+  closedAt DateTime?
+
+  appointments Appointment[]
+
+  @@index([organizationId])
+  @@index([patientId])
+  @@map("cases")
+}
+
+model Appointment {
+  id             String   @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  patientId String
+  patient   Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  caseId String?
+  case   Case?   @relation(fields: [caseId], references: [id], onDelete: SetNull)
+
+  doctorId String
+  doctor   User   @relation("DoctorAppointments", fields: [doctorId], references: [id])
+
+  title  String
+  type   AppointmentType   @default(CONSULTATION)
+  status AppointmentStatus @default(SCHEDULED)
+
+  startTime DateTime
+  endTime   DateTime
+
+  /// Verschlüsselt (AES-256-GCM), siehe crypto.ts
+  notesEnc String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([organizationId])
+  @@index([doctorId, startTime])
+  @@index([patientId])
+  @@map("appointments")
+}
+
+/// Audit-Log für Zugriffe auf Patientendaten (DSGVO-Nachweisbarkeit, Phase 2
+/// bereits vorbereitet: jeder Read/Write auf Patient/Case/Appointment wird
+/// hier protokolliert, sobald die Middleware in Phase 2 aktiviert wird).
+model AuditLog {
+  id             String   @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+
+  createdAt DateTime @default(now())
+
+  @@index([organizationId, createdAt])
+  @@index([entityType, entityId])
+  @@map("audit_logs")
+}

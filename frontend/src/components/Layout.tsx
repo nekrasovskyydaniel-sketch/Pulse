@@ -1,0 +1,37 @@
+import { NavLink, Outlet } from "react-router-dom";
+import { useAuth } from "../context/AuthContext.js";
+import { LivePill } from "./LivePill.js";
+
+export function Layout() {
+  const { user, logout } = useAuth();
+
+  return (
+    <div className="app-shell">
+      <aside className="sidebar">
+        <div className="sidebar-brand">Pulse</div>
+        <NavLink to="/patients" className={({ isActive }) => `sidebar-link${isActive ? " active" : ""}`}>
+          Patienten
+        </NavLink>
+        <NavLink to="/appointments" className={({ isActive }) => `sidebar-link${isActive ? " active" : ""}`}>
+          Termine
+        </NavLink>
+        <div className="sidebar-footer">
+          <div className="patient-meta" style={{ marginBottom: 8 }}>
+            {user?.firstName} {user?.lastName}
+          </div>
+          <button className="logout-button" onClick={logout}>
+            Abmelden
+          </button>
+        </div>
+      </aside>
+      <div className="main-column">
+        <div className="topbar">
+          <LivePill />
+        </div>
+        <div className="content">
+          <Outlet />
+        </div>
+      </div>
+    </div>
+  );
+}

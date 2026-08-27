@@ -1,0 +1,20 @@
+{
+  "name": "pulse-pvs",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Pulse — Praxisverwaltungssystem (PVS) für Privatpraxen",
+  "workspaces": [
+    "frontend",
+    "backend",
+    "shared"
+  ],
+  "scripts": {
+    "build:shared": "npm run build --workspace shared",
+    "dev:backend": "npm run build:shared && npm run dev --workspace backend",
+    "dev:frontend": "npm run build:shared && npm run dev --workspace frontend",
+    "build": "npm run build:shared && npm run build --workspace backend && npm run build --workspace frontend",
+    "lint": "npm run lint --workspace backend && npm run lint --workspace frontend",
+    "typecheck": "npm run build:shared && npm run typecheck --workspace backend && npm run typecheck --workspace frontend",
+    "test": "npm run build:shared && npm run test --workspace backend"
+  }
+}
