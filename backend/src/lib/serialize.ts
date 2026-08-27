@@ -1,8 +1,10 @@
-import type { Appointment, Case, Patient, User } from "@prisma/client";
+import type { Appointment, Case, OrganizationUnit, Patient, User } from "@prisma/client";
 import { decryptNullable } from "./crypto.js";
 import type {
+  AdminUser,
   Appointment as AppointmentDto,
   Case as CaseDto,
+  OrganizationUnit as OrganizationUnitDto,
   Patient as PatientDto,
   User as UserDto,
 } from "@pulse/shared";
@@ -49,6 +51,20 @@ export function toCaseDto(c: Case): CaseDto {
     status: c.status,
     openedAt: c.openedAt.toISOString(),
     closedAt: c.closedAt ? c.closedAt.toISOString() : null,
+  };
+}
+
+export function toAdminUserDto(user: User, roleIds: string[]): AdminUser {
+  return { ...toUserDto(user), roleIds };
+}
+
+export function toOrganizationUnitDto(unit: OrganizationUnit): OrganizationUnitDto {
+  return {
+    id: unit.id,
+    organizationId: unit.organizationId,
+    name: unit.name,
+    createdAt: unit.createdAt.toISOString(),
+    updatedAt: unit.updatedAt.toISOString(),
   };
 }
 

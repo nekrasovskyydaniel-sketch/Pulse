@@ -4,6 +4,7 @@ import { prisma } from "../../lib/prisma.js";
 import { hashPassword, verifyPassword } from "../../lib/auth.js";
 import { toUserDto } from "../../lib/serialize.js";
 import { writeAuditLog } from "../audit/audit.js";
+import { getUserPermissionKeys, seedDefaultRolesForOrganization } from "../../lib/rbac.js";
 import type { JwtPayload } from "../../plugins/authenticate.js";
 
 export default async function authRoutes(fastify: FastifyInstance) {
@@ -33,6 +34,10 @@ export default async function authRoutes(fastify: FastifyInstance) {
           role: "ADMIN",
         },
       });
+
+      const roleIdByName = await seedDefaultRolesForOrganization(tx, organization.id);
+      await tx.userRole.create({ data: { userId: user.id, roleId: roleIdByName["Admin"] } });
+
       return { user, organization };
     });
 
@@ -46,8 +51,9 @@ export default async function authRoutes(fastify: FastifyInstance) {
 
     const payload: JwtPayload = { sub: user.id, organizationId: user.organizationId, role: user.role };
     const token = fastify.jwt.sign(payload);
+    const permissions = await getUserPermissionKeys(user.id);
 
-    return reply.code(201).send({ token, user: toUserDto(user) });
+    return reply.code(201).send({ token, user: toUserDto(user), permissions: Array.from(permissions) });
   });
 
   fastify.post("/api/auth/login", async (request, reply) => {
@@ -72,8 +78,9 @@ export default async function authRoutes(fastify: FastifyInstance) {
 
     const payload: JwtPayload = { sub: user.id, organizationId: user.organizationId, role: user.role };
     const token = fastify.jwt.sign(payload);
+    const permissions = await getUserPermissionKeys(user.id);
 
-    return reply.send({ token, user: toUserDto(user) });
+    return reply.send({ token, user: toUserDto(user), permissions: Array.from(permissions) });
   });
 
   fastify.get("/api/auth/me", { preHandler: [fastify.authenticate] }, async (request, reply) => {
@@ -81,6 +88,7 @@ export default async function authRoutes(fastify: FastifyInstance) {
     if (!user) {
       return reply.code(404).send({ error: "NotFound" });
     }
-    return reply.send({ user: toUserDto(user) });
+    const permissions = await getUserPermissionKeys(user.id);
+    return reply.send({ user: toUserDto(user), permissions: Array.from(permissions) });
   });
 }

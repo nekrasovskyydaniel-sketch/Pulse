@@ -2,12 +2,16 @@ import Fastify from "fastify";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import { env } from "./env.js";
+import { ensurePermissionsSeeded } from "./lib/rbac.js";
 import authenticatePlugin from "./plugins/authenticate.js";
 import authRoutes from "./modules/auth/auth.routes.js";
 import patientsRoutes from "./modules/patients/patients.routes.js";
 import casesRoutes from "./modules/cases/cases.routes.js";
 import appointmentsRoutes from "./modules/appointments/appointments.routes.js";
 import usersRoutes from "./modules/users/users.routes.js";
+import organizationUnitsRoutes from "./modules/organizationUnits/organizationUnits.routes.js";
+import rolesRoutes from "./modules/roles/roles.routes.js";
+import auditLogRoutes from "./modules/audit/audit.routes.js";
 
 export function buildApp() {
   const app = Fastify({
@@ -33,6 +37,13 @@ export function buildApp() {
   app.register(casesRoutes);
   app.register(appointmentsRoutes);
   app.register(usersRoutes);
+  app.register(organizationUnitsRoutes);
+  app.register(rolesRoutes);
+  app.register(auditLogRoutes);
+
+  app.addHook("onReady", async () => {
+    await ensurePermissionsSeeded();
+  });
 
   app.get("/api/health", async () => ({ status: "ok" }));
 

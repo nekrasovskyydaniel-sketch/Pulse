@@ -1,10 +1,13 @@
 import { PrismaClient } from "@prisma/client";
 import { hashPassword } from "../src/lib/auth.js";
 import { encryptNullable } from "../src/lib/crypto.js";
+import { ensurePermissionsSeeded, seedDefaultRolesForOrganization } from "../src/lib/rbac.js";
 
 const prisma = new PrismaClient();
 
 async function main() {
+  await ensurePermissionsSeeded();
+
   const organization = await prisma.organization.create({
     data: { name: "Privatpraxis Dr. Musterfrau" },
   });
@@ -19,6 +22,9 @@ async function main() {
       role: "ADMIN",
     },
   });
+
+  const roleIdByName = await prisma.$transaction((tx) => seedDefaultRolesForOrganization(tx, organization.id));
+  await prisma.userRole.create({ data: { userId: doctor.id, roleId: roleIdByName["Admin"] } });
 
   const patient = await prisma.patient.create({
     data: {

@@ -175,3 +175,113 @@ export const appointmentSchema = z.object({
   updatedAt: z.string(),
 });
 export type Appointment = z.infer<typeof appointmentSchema>;
+
+// ---------------------------------------------------------------------------
+// RBAC: permission catalog, default roles, organization units, audit log
+// ---------------------------------------------------------------------------
+
+export const PERMISSIONS = [
+  { key: "patients:read", description: "Patientendaten einsehen" },
+  { key: "patients:write", description: "Patientendaten anlegen, bearbeiten und löschen" },
+  { key: "cases:read", description: "Behandlungsfälle einsehen" },
+  { key: "cases:write", description: "Behandlungsfälle anlegen und bearbeiten" },
+  { key: "appointments:read", description: "Termine einsehen" },
+  { key: "appointments:write", description: "Termine anlegen, bearbeiten und absagen" },
+  { key: "users:manage", description: "Benutzer anlegen und verwalten" },
+  { key: "roles:manage", description: "Rollen und Berechtigungen verwalten" },
+  { key: "org_units:manage", description: "Organisationseinheiten verwalten" },
+  { key: "audit:read", description: "Audit-Log einsehen" },
+] as const;
+
+export type PermissionKey = (typeof PERMISSIONS)[number]["key"];
+
+export interface DefaultRoleDefinition {
+  name: string;
+  description: string;
+  permissions: PermissionKey[];
+}
+
+export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
+  {
+    name: "Admin",
+    description: "Vollzugriff, inklusive Benutzer- und Rechteverwaltung",
+    permissions: PERMISSIONS.map((p) => p.key),
+  },
+  {
+    name: "Arzt",
+    description: "Behandlung: Patienten, Fälle und Termine",
+    permissions: [
+      "patients:read",
+      "patients:write",
+      "cases:read",
+      "cases:write",
+      "appointments:read",
+      "appointments:write",
+    ],
+  },
+  {
+    name: "Praxispersonal",
+    description: "Empfang/MFA: Patienten und Termine, ohne Fallbearbeitung",
+    permissions: ["patients:read", "patients:write", "cases:read", "appointments:read", "appointments:write"],
+  },
+];
+
+export const organizationUnitSchema = z.object({
+  id: z.string().uuid(),
+  organizationId: z.string().uuid(),
+  name: z.string(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type OrganizationUnit = z.infer<typeof organizationUnitSchema>;
+
+export const createOrganizationUnitInputSchema = z.object({
+  name: z.string().min(1).max(200),
+});
+export type CreateOrganizationUnitInput = z.infer<typeof createOrganizationUnitInputSchema>;
+
+export const roleSchema = z.object({
+  id: z.string().uuid(),
+  organizationId: z.string().uuid(),
+  name: z.string(),
+  isSystem: z.boolean(),
+  permissions: z.array(z.string()),
+});
+export type Role = z.infer<typeof roleSchema>;
+
+export const updateRolePermissionsInputSchema = z.object({
+  permissionKey: z.enum(PERMISSIONS.map((p) => p.key) as [PermissionKey, ...PermissionKey[]]),
+  enabled: z.boolean(),
+});
+export type UpdateRolePermissionsInput = z.infer<typeof updateRolePermissionsInputSchema>;
+
+export const adminUserSchema = userSchema.extend({
+  roleIds: z.array(z.string().uuid()),
+});
+export type AdminUser = z.infer<typeof adminUserSchema>;
+
+export const createUserInputSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(10).max(200),
+  firstName: z.string().min(1).max(100),
+  lastName: z.string().min(1).max(100),
+  roleIds: z.array(z.string().uuid()).default([]),
+});
+export type CreateUserInput = z.infer<typeof createUserInputSchema>;
+
+export const setUserRolesInputSchema = z.object({
+  roleIds: z.array(z.string().uuid()),
+});
+export type SetUserRolesInput = z.infer<typeof setUserRolesInputSchema>;
+
+export const auditLogEntrySchema = z.object({
+  id: z.string().uuid(),
+  organizationId: z.string().uuid(),
+  userId: z.string().uuid().nullable(),
+  userName: z.string().nullable(),
+  action: z.string(),
+  entityType: z.string(),
+  entityId: z.string().nullable(),
+  createdAt: z.string(),
+});
+export type AuditLogEntry = z.infer<typeof auditLogEntrySchema>;

@@ -30,40 +30,48 @@ export default async function appointmentsRoutes(fastify: FastifyInstance) {
   fastify.addHook("preHandler", fastify.authenticate);
 
   // GET /api/appointments?from=ISO&to=ISO&doctorId=&patientId=
-  fastify.get("/api/appointments", async (request, reply) => {
-    const { organizationId } = request.user;
-    const query = request.query as { from?: string; to?: string; doctorId?: string; patientId?: string };
+  fastify.get(
+    "/api/appointments",
+    { preHandler: fastify.requirePermission("appointments:read") },
+    async (request, reply) => {
+      const { organizationId } = request.user;
+      const query = request.query as { from?: string; to?: string; doctorId?: string; patientId?: string };
 
-    if (!query.from || !query.to) {
-      return reply.code(400).send({ error: "ValidationError", details: "from and to query params are required" });
-    }
+      if (!query.from || !query.to) {
+        return reply.code(400).send({ error: "ValidationError", details: "from and to query params are required" });
+      }
 
-    const appointments = await prisma.appointment.findMany({
-      where: {
-        organizationId,
-        startTime: { lt: new Date(query.to) },
-        endTime: { gt: new Date(query.from) },
-        ...(query.doctorId ? { doctorId: query.doctorId } : {}),
-        ...(query.patientId ? { patientId: query.patientId } : {}),
-      },
-      orderBy: { startTime: "asc" },
-    });
+      const appointments = await prisma.appointment.findMany({
+        where: {
+          organizationId,
+          startTime: { lt: new Date(query.to) },
+          endTime: { gt: new Date(query.from) },
+          ...(query.doctorId ? { doctorId: query.doctorId } : {}),
+          ...(query.patientId ? { patientId: query.patientId } : {}),
+        },
+        orderBy: { startTime: "asc" },
+      });
 
-    return appointments.map(toAppointmentDto);
-  });
+      return appointments.map(toAppointmentDto);
+    },
+  );
 
-  fastify.get("/api/appointments/:id", async (request, reply) => {
-    const { organizationId } = request.user;
-    const { id } = request.params as { id: string };
+  fastify.get(
+    "/api/appointments/:id",
+    { preHandler: fastify.requirePermission("appointments:read") },
+    async (request, reply) => {
+      const { organizationId } = request.user;
+      const { id } = request.params as { id: string };
 
-    const found = await prisma.appointment.findFirst({ where: { id, organizationId } });
-    if (!found) {
-      return reply.code(404).send({ error: "NotFound" });
-    }
-    return toAppointmentDto(found);
-  });
+      const found = await prisma.appointment.findFirst({ where: { id, organizationId } });
+      if (!found) {
+        return reply.code(404).send({ error: "NotFound" });
+      }
+      return toAppointmentDto(found);
+    },
+  );
 
-  fastify.post("/api/appointments", async (request, reply) => {
+  fastify.post("/api/appointments", { preHandler: fastify.requirePermission("appointments:write") }, async (request, reply) => {
     const { organizationId, sub: userId } = request.user;
     const { force } = request.query as { force?: string };
 
@@ -120,7 +128,10 @@ export default async function appointmentsRoutes(fastify: FastifyInstance) {
     return reply.code(201).send(toAppointmentDto(created));
   });
 
-  fastify.patch("/api/appointments/:id", async (request, reply) => {
+  fastify.patch(
+    "/api/appointments/:id",
+    { preHandler: fastify.requirePermission("appointments:write") },
+    async (request, reply) => {
     const { organizationId, sub: userId } = request.user;
     const { id } = request.params as { id: string };
     const { force } = request.query as { force?: string };
@@ -176,7 +187,10 @@ export default async function appointmentsRoutes(fastify: FastifyInstance) {
     return toAppointmentDto(updated);
   });
 
-  fastify.delete("/api/appointments/:id", async (request, reply) => {
+  fastify.delete(
+    "/api/appointments/:id",
+    { preHandler: fastify.requirePermission("appointments:write") },
+    async (request, reply) => {
     const { organizationId, sub: userId } = request.user;
     const { id } = request.params as { id: string };
 

@@ -61,5 +61,10 @@ npm run build
 - Sensible Patientenfelder (Versicherungsnummer, Allergien, Notizen) werden
   auf Anwendungsebene mit AES-256-GCM verschlüsselt gespeichert
 - HSTS-Header über Helmet; TLS-Terminierung erfolgt beim Hosting-Provider
-- Jeder Zugriff auf Patientendaten erzeugt einen Eintrag im Audit-Log
-  (`audit_logs`), als Grundlage für die DSGVO-Nachweisbarkeit
+- Jeder Zugriff auf Patienten, Fälle und Termine erzeugt einen Eintrag im
+  Audit-Log (`audit_logs`), als Grundlage für die DSGVO-Nachweisbarkeit
+- Granulares Rechtemodell (`permissions`/`roles`/`role_permissions`/
+  `user_roles`): jeder API-Endpunkt prüft eine konkrete Berechtigung statt
+  einer groben Rolle; jede neu registrierte Praxis erhält automatisch die
+  Standardrollen Admin/Arzt/Praxispersonal, anpassbar unter „Verwaltung" →
+  „Rollen & Rechte"

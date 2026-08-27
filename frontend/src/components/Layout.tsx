@@ -2,8 +2,11 @@ import { NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.js";
 import { LivePill } from "./LivePill.js";
 
+const ADMIN_PERMISSIONS = ["users:manage", "roles:manage", "org_units:manage", "audit:read"] as const;
+
 export function Layout() {
-  const { user, logout } = useAuth();
+  const { user, logout, hasPermission } = useAuth();
+  const canSeeAdmin = ADMIN_PERMISSIONS.some((key) => hasPermission(key));
 
   return (
     <div className="app-shell">
@@ -15,6 +18,11 @@ export function Layout() {
         <NavLink to="/appointments" className={({ isActive }) => `sidebar-link${isActive ? " active" : ""}`}>
           Termine
         </NavLink>
+        {canSeeAdmin && (
+          <NavLink to="/admin" className={({ isActive }) => `sidebar-link${isActive ? " active" : ""}`}>
+            Verwaltung
+          </NavLink>
+        )}
         <div className="sidebar-footer">
           <div className="patient-meta" style={{ marginBottom: 8 }}>
             {user?.firstName} {user?.lastName}

@@ -2,7 +2,8 @@ import fastifyJwt from "@fastify/jwt";
 import fp from "fastify-plugin";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { env } from "../env.js";
-import type { UserRole } from "@pulse/shared";
+import type { PermissionKey, UserRole } from "@pulse/shared";
+import { getUserPermissionKeys } from "../lib/rbac.js";
 
 export interface JwtPayload {
   sub: string; // user id
@@ -20,7 +21,7 @@ declare module "@fastify/jwt" {
 declare module "fastify" {
   interface FastifyInstance {
     authenticate: (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
-    requireRole: (roles: UserRole[]) => (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
+    requirePermission: (key: PermissionKey) => (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
   }
 }
 
@@ -38,10 +39,11 @@ export default fp(async function authenticatePlugin(fastify: FastifyInstance) {
     }
   });
 
-  fastify.decorate("requireRole", function (roles: UserRole[]) {
+  fastify.decorate("requirePermission", function (key: PermissionKey) {
     return async function (request: FastifyRequest, reply: FastifyReply) {
-      if (!roles.includes(request.user.role)) {
-        await reply.code(403).send({ error: "Forbidden" });
+      const permissions = await getUserPermissionKeys(request.user.sub);
+      if (!permissions.has(key)) {
+        await reply.code(403).send({ error: "Forbidden", missingPermission: key });
       }
     };
   });

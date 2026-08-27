@@ -9,7 +9,7 @@ export default async function patientsRoutes(fastify: FastifyInstance) {
   fastify.addHook("preHandler", fastify.authenticate);
 
   // GET /api/patients?search=&favoritesOnly=true
-  fastify.get("/api/patients", async (request) => {
+  fastify.get("/api/patients", { preHandler: fastify.requirePermission("patients:read") }, async (request) => {
     const { organizationId } = request.user;
     const query = request.query as { search?: string; favoritesOnly?: string };
 
@@ -36,7 +36,7 @@ export default async function patientsRoutes(fastify: FastifyInstance) {
     return patients.map(toPatientDto);
   });
 
-  fastify.get("/api/patients/:id", async (request, reply) => {
+  fastify.get("/api/patients/:id", { preHandler: fastify.requirePermission("patients:read") }, async (request, reply) => {
     const { organizationId } = request.user;
     const { id } = request.params as { id: string };
 
@@ -56,7 +56,7 @@ export default async function patientsRoutes(fastify: FastifyInstance) {
     return toPatientDto(patient);
   });
 
-  fastify.post("/api/patients", async (request, reply) => {
+  fastify.post("/api/patients", { preHandler: fastify.requirePermission("patients:write") }, async (request, reply) => {
     const { organizationId, sub: userId } = request.user;
     const parsed = createPatientInputSchema.safeParse(request.body);
     if (!parsed.success) {
@@ -92,7 +92,10 @@ export default async function patientsRoutes(fastify: FastifyInstance) {
     return reply.code(201).send(toPatientDto(patient));
   });
 
-  fastify.patch("/api/patients/:id", async (request, reply) => {
+  fastify.patch(
+    "/api/patients/:id",
+    { preHandler: fastify.requirePermission("patients:write") },
+    async (request, reply) => {
     const { organizationId, sub: userId } = request.user;
     const { id } = request.params as { id: string };
 
@@ -139,7 +142,10 @@ export default async function patientsRoutes(fastify: FastifyInstance) {
 
   // Soft delete — retains data under a deletion timestamp instead of a hard
   // delete, per the Löschkonzept anticipated for Phase 6.
-  fastify.delete("/api/patients/:id", async (request, reply) => {
+  fastify.delete(
+    "/api/patients/:id",
+    { preHandler: fastify.requirePermission("patients:write") },
+    async (request, reply) => {
     const { organizationId, sub: userId } = request.user;
     const { id } = request.params as { id: string };
 

@@ -7,7 +7,11 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum UserRole {
+/// Grobes, legacy-informelles Label (JWT/Anzeige). Die tatsächliche
+/// Autorisierung läuft seit Phase 2 über die Role/Permission/UserRole-Tabellen
+/// weiter unten — nicht mit dem gleichnamigen `UserRole`-Join-Table-Modell
+/// verwechseln, daher hier bewusst `LegacyRole` genannt.
+enum LegacyRole {
   ADMIN
   DOCTOR
   STAFF
@@ -48,35 +52,118 @@ model Organization {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  users        User[]
-  patients     Patient[]
-  cases        Case[]
-  appointments Appointment[]
-  auditLogs    AuditLog[]
+  users             User[]
+  patients          Patient[]
+  cases             Case[]
+  appointments      Appointment[]
+  auditLogs         AuditLog[]
+  organizationUnits OrganizationUnit[]
+  roles             Role[]
 
   @@map("organizations")
 }
 
-/// Praxispersonal / Ärzte. `role` ist ein Platzhalter für die granulare
-/// Rollen-/Rechte-Tabelle aus Phase 2 (roles/permissions/role_permissions/user_roles).
+/// Standort / Behandlungsschwerpunkt innerhalb einer Praxis. Vereinfachte
+/// Vorstufe klinischer "Organisationseinheiten"-Hierarchien (Phase 2).
+model OrganizationUnit {
+  id             String   @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  name String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users User[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
+  @@map("organization_units")
+}
+
+/// Globaler, code-definierter Berechtigungskatalog (siehe shared/rbac.ts).
+/// Wird beim Serverstart idempotent eingespielt (ensurePermissionsSeeded).
+model Permission {
+  id          String @id @default(uuid())
+  key         String @unique
+  description String
+
+  rolePermissions RolePermission[]
+
+  @@map("permissions")
+}
+
+/// Rolle innerhalb einer Praxis. Die drei Standardrollen (Admin/Arzt/
+/// Praxispersonal) werden bei der Registrierung als `isSystem` angelegt,
+/// ihre Berechtigungen sind über die Admin-Oberfläche anpassbar.
+model Role {
+  id             String   @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  name     String
+  isSystem Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  rolePermissions RolePermission[]
+  userRoles       UserRole[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
+  @@map("roles")
+}
+
+model RolePermission {
+  roleId String
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  permissionId String
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model UserRole {
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  roleId String
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+/// Praxispersonal / Ärzte. `role` bleibt als grobes, informelles Label
+/// erhalten (u. a. im JWT und für die Behandler-Auswahl); die tatsächliche
+/// Autorisierung erfolgt seit Phase 2 granular über Role/Permission/UserRole.
 model User {
   id             String   @id @default(uuid())
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
+  organizationUnitId String?
+  organizationUnit   OrganizationUnit? @relation(fields: [organizationUnitId], references: [id], onDelete: SetNull)
+
   email        String   @unique
   passwordHash String
   firstName    String
   lastName     String
-  role         UserRole @default(STAFF)
+  role         LegacyRole @default(STAFF)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   appointments Appointment[] @relation("DoctorAppointments")
   auditLogs    AuditLog[]
+  userRoles    UserRole[]
 
   @@index([organizationId])
+  @@index([organizationUnitId])
   @@map("users")
 }
 

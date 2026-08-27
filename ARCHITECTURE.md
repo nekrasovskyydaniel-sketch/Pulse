@@ -25,9 +25,10 @@ ohne KBV-/TI-Pflicht in Phase 1.
 
 ## Phasenstatus
 
-- **Phase 0 (dieser Commit):** Monorepo-Grundgerüst, CI (Lint/Typecheck/Test), diese Architekturentscheidung.
-- **Phase 1 (dieser Commit, Start):** Postgres-Schema (Organizations, Users, Patients, Cases, Appointments), Backend-CRUD, JWT-Auth, Feldverschlüsselung, React-UI für Patienten- und Terminverwaltung angebunden an die echte API.
-- **Phase 2–6:** Siehe Programmierplan. Rechteverwaltung/Audit-Log (Phase 2), GOÄ-Abrechnung/PADneXt (Phase 3), Statistiken (Phase 4), KI-Modul-Integration (Phase 5), Härtung/Compliance (Phase 6) sind in diesem Schema bereits so angelegt, dass sie ohne Bruch nachgezogen werden können (z. B. `users.role` als Platzhalter für die spätere `roles`/`permissions`-Tabellen, `auditLog`-Tabelle bereits vorhanden für Phase 2).
+- **Phase 0 (abgeschlossen):** Monorepo-Grundgerüst, CI (Lint/Typecheck/Test), diese Architekturentscheidung.
+- **Phase 1 (abgeschlossen):** Postgres-Schema (Organizations, Users, Patients, Cases, Appointments), Backend-CRUD, JWT-Auth, Feldverschlüsselung, React-UI für Patienten- und Terminverwaltung angebunden an die echte API.
+- **Phase 2 (abgeschlossen):** Organisationseinheiten (`organization_units`) sowie ein vollständiges, granulares Rechtemodell (`permissions`, `roles`, `role_permissions`, `user_roles`) ersetzen die grobe `users.role`-Spalte aus Phase 1 als tatsächliche Autorisierungsgrundlage (die Spalte bleibt als informelles Label/JWT-Feld erhalten). Jede Registrierung erhält automatisch drei Standardrollen (Admin/Arzt/Praxispersonal) mit sinnvollen Default-Berechtigungen, die über die Admin-Oberfläche „Verwaltung" (Matrix-Ansicht Rollen × Rechte) angepasst werden können. Jeder Lese-/Schreibzugriff auf Patienten, Fälle und Termine erzeugt einen `audit_logs`-Eintrag; die Admin-Oberfläche stellt dafür einen paginierten Viewer bereit. Berechtigungsänderungen wirken sofort (keine erneute Anmeldung nötig), da der Server sie pro Request aus der Datenbank auflöst statt im JWT zu cachen.
+- **Phase 3–6:** Siehe Programmierplan. GOÄ-Abrechnung/PADneXt (Phase 3), Statistiken (Phase 4), KI-Modul-Integration (Phase 5), Härtung/Compliance (Phase 6) sind noch offen.
 
 ## Hinweis zur UI-Referenz
 

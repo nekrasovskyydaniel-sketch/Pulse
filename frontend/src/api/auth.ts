@@ -4,6 +4,7 @@ import { apiFetch } from "./client.js";
 interface AuthResponse {
   token: string;
   user: User;
+  permissions: string[];
 }
 
 export function login(input: LoginInput) {
@@ -15,5 +16,5 @@ export function register(input: RegisterInput) {
 }
 
 export function fetchMe() {
-  return apiFetch<{ user: User }>("/auth/me");
+  return apiFetch<{ user: User; permissions: string[] }>("/auth/me");
 }
