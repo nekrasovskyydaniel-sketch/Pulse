@@ -69,6 +69,7 @@ model Organization {
   roles             Role[]
   invoices          Invoice[]
   invoiceSequences  InvoiceSequence[]
+  aiDrafts          AiDraft[]
 
   @@map("organizations")
 }
@@ -171,6 +172,7 @@ model User {
   appointments Appointment[] @relation("DoctorAppointments")
   auditLogs    AuditLog[]
   userRoles    UserRole[]
+  aiDrafts     AiDraft[]     @relation("AiDraftCreatedBy")
 
   @@index([organizationId])
   @@index([organizationUnitId])
@@ -209,6 +211,7 @@ model Patient {
   cases        Case[]
   appointments Appointment[]
   invoices     Invoice[]
+  aiDrafts     AiDraft[]
 
   @@index([organizationId])
   @@index([organizationId, lastName, firstName])
@@ -233,6 +236,7 @@ model Case {
 
   appointments Appointment[]
   invoices     Invoice[]
+  aiDrafts     AiDraft[]
 
   @@index([organizationId])
   @@index([patientId])
@@ -386,4 +390,53 @@ model InvoiceSequence {
 
   @@id([organizationId, year])
   @@map("invoice_sequences")
+}
+
+enum AiDraftType {
+  NOTE_TO_LETTER
+  DOCUMENT_TO_NOTE
+  NOTE_HIGHLIGHTS
+}
+
+enum AiDraftStatus {
+  DRAFT
+  REVIEWED
+  APPLIED
+  REJECTED
+}
+
+/// KI-generierter Entwurf (Arztbrief aus Notiz, Notiz aus importiertem
+/// Dokument, oder Kernpunkte-Extraktion). Durchläuft immer
+/// Entwurf -> Geprüft -> Übernommen (oder Verworfen) — niemals automatisch
+/// in die Akte geschrieben (siehe backend/src/lib/ai/guardrails.ts).
+/// `contentEnc` kann patientenbezogene Gesundheitsdaten enthalten und wird
+/// daher wie die übrigen sensiblen Felder AES-256-GCM-verschlüsselt.
+model AiDraft {
+  id             String       @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  caseId String?
+  case   Case?   @relation(fields: [caseId], references: [id], onDelete: SetNull)
+
+  patientId String
+  patient   Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  type   AiDraftType
+  status AiDraftStatus @default(DRAFT)
+
+  /// Verschlüsselt (AES-256-GCM): JSON-serialisierter Inhalt passend zum `type`
+  contentEnc String
+
+  createdByUserId String
+  createdBy       User   @relation("AiDraftCreatedBy", fields: [createdByUserId], references: [id])
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  appliedAt DateTime?
+
+  @@index([organizationId])
+  @@index([patientId])
+  @@index([caseId])
+  @@map("ai_drafts")
 }

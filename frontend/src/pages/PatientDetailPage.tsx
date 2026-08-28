@@ -1,14 +1,43 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { AiDraft } from "@pulse/shared";
 import * as patientsApi from "../api/patients.js";
 import * as casesApi from "../api/cases.js";
 import * as appointmentsApi from "../api/appointments.js";
+import * as aiDraftsApi from "../api/aiDrafts.js";
 import { InvoiceList } from "../components/InvoiceList.js";
 import { InvoiceFormModal } from "../components/InvoiceFormModal.js";
+import { LetterDraftModal } from "../components/LetterDraftModal.js";
+import { NoteDraftModal } from "../components/NoteDraftModal.js";
+import { TranslateModal } from "../components/TranslateModal.js";
 import { useAuth } from "../context/AuthContext.js";
+import { ApiError } from "../api/client.js";
 
 type Tab = "overview" | "cases" | "appointments" | "notes";
+
+const AI_DRAFT_TYPE_LABELS: Record<AiDraft["type"], string> = {
+  NOTE_TO_LETTER: "Arztbrief",
+  DOCUMENT_TO_NOTE: "Dokumentenimport",
+  NOTE_HIGHLIGHTS: "Kernpunkte",
+};
+
+const AI_DRAFT_STATUS_LABELS: Record<AiDraft["status"], string> = {
+  DRAFT: "Entwurf",
+  REVIEWED: "Geprüft",
+  APPLIED: "Übernommen",
+  REJECTED: "Verworfen",
+};
+
+function aiErrorMessage(err: unknown): string {
+  if (err instanceof ApiError) {
+    if (err.status === 503) return "KI-Funktionen sind nicht konfiguriert (ANTHROPIC_API_KEY fehlt).";
+    if (err.status === 400 && (err.body as { error?: string })?.error === "NoNotesToConvert") {
+      return "Es sind keine Notizen vorhanden, die umgewandelt werden können.";
+    }
+  }
+  return "KI-Anfrage fehlgeschlagen.";
+}
 
 export function PatientDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -19,6 +48,14 @@ export function PatientDetailPage() {
   const [notesDraft, setNotesDraft] = useState<string | null>(null);
   const [expandedCaseId, setExpandedCaseId] = useState<string | null>(null);
   const [invoicingCaseId, setInvoicingCaseId] = useState<string | null>(null);
+
+  const [activeLetterDraft, setActiveLetterDraft] = useState<AiDraft | null>(null);
+  const [activeNoteDraft, setActiveNoteDraft] = useState<AiDraft | null>(null);
+  const [translateText, setTranslateText] = useState<string | null>(null);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [isAiBusy, setIsAiBusy] = useState(false);
+
+  const canUseAi = hasPermission("ai:use");
 
   const { data: patient, isLoading } = useQuery({
     queryKey: ["patients", id],
@@ -43,6 +80,12 @@ export function PatientDetailPage() {
     enabled: Boolean(id) && tab === "appointments",
   });
 
+  const { data: aiDrafts, refetch: refetchAiDrafts } = useQuery({
+    queryKey: ["ai-drafts", "patient", id],
+    queryFn: () => aiDraftsApi.listAiDrafts({ patientId: id }),
+    enabled: Boolean(id) && tab === "notes" && canUseAi,
+  });
+
   const updateMutation = useMutation({
     mutationFn: (input: Parameters<typeof patientsApi.updatePatient>[1]) => patientsApi.updatePatient(id!, input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["patients", id] }),
@@ -60,6 +103,57 @@ export function PatientDetailPage() {
     mutationFn: casesApi.createCase,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["cases", id] }),
   });
+
+  function openAiDraft(draft: AiDraft) {
+    if (draft.type === "NOTE_TO_LETTER") setActiveLetterDraft(draft);
+    else setActiveNoteDraft(draft);
+  }
+
+  async function handleNoteToLetter() {
+    setAiError(null);
+    setIsAiBusy(true);
+    try {
+      const draft = await aiDraftsApi.createNoteToLetter({ patientId: id! });
+      setActiveLetterDraft(draft);
+      refetchAiDrafts();
+    } catch (err) {
+      setAiError(aiErrorMessage(err));
+    } finally {
+      setIsAiBusy(false);
+    }
+  }
+
+  async function handleExtractHighlights() {
+    setAiError(null);
+    setIsAiBusy(true);
+    try {
+      const draft = await aiDraftsApi.createNoteHighlights({ patientId: id!, text: patient?.notes ?? "" });
+      setActiveNoteDraft(draft);
+      refetchAiDrafts();
+    } catch (err) {
+      setAiError(aiErrorMessage(err));
+    } finally {
+      setIsAiBusy(false);
+    }
+  }
+
+  async function handleDocumentImport(caseId: string, file: File) {
+    setAiError(null);
+    setIsAiBusy(true);
+    try {
+      const draft = await aiDraftsApi.uploadDocumentToNote({ patientId: id!, caseId, file });
+      setActiveNoteDraft(draft);
+    } catch (err) {
+      setAiError(aiErrorMessage(err));
+    } finally {
+      setIsAiBusy(false);
+    }
+  }
+
+  function refreshAfterAiChange() {
+    queryClient.invalidateQueries({ queryKey: ["patients", id] });
+    refetchAiDrafts();
+  }
 
   if (isLoading || !patient) {
     return <div className="empty-state">Lädt…</div>;
@@ -178,6 +272,23 @@ export function PatientDetailPage() {
                     <InvoiceList caseId={c.id} />
                   </div>
                 )}
+                {canUseAi && (
+                  <div style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 8 }}>
+                    <label className="patient-meta" style={{ fontWeight: 600 }}>
+                      Dokument importieren:
+                    </label>
+                    <input
+                      type="file"
+                      accept="application/pdf,image/png,image/jpeg,image/webp"
+                      disabled={isAiBusy}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (file) handleDocumentImport(c.id, file);
+                      }}
+                    />
+                  </div>
+                )}
               </div>
             );
           })}
@@ -208,24 +319,79 @@ export function PatientDetailPage() {
       )}
 
       {tab === "notes" && (
-        <div className="card">
-          <textarea
-            rows={8}
-            style={{ width: "100%", border: "none", background: "transparent", resize: "vertical" }}
-            defaultValue={patient.notes ?? ""}
-            onChange={(e) => setNotesDraft(e.target.value)}
-          />
-          <div className="modal-actions">
-            <button
-              className="btn btn-primary"
-              disabled={notesDraft === null}
-              onClick={() => notesDraft !== null && updateMutation.mutate({ notes: notesDraft })}
-            >
-              Speichern
-            </button>
+        <div>
+          <div className="card" style={{ marginBottom: 16 }}>
+            <textarea
+              rows={8}
+              style={{ width: "100%", border: "none", background: "transparent", resize: "vertical" }}
+              defaultValue={patient.notes ?? ""}
+              onChange={(e) => setNotesDraft(e.target.value)}
+            />
+            <div className="modal-actions">
+              <button
+                className="btn btn-primary"
+                disabled={notesDraft === null}
+                onClick={() => notesDraft !== null && updateMutation.mutate({ notes: notesDraft })}
+              >
+                Speichern
+              </button>
+            </div>
           </div>
+
+          {canUseAi && (
+            <div className="card" style={{ marginBottom: 16 }}>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: aiError ? 10 : 0 }}>
+                <button className="btn btn-secondary" disabled={isAiBusy} onClick={handleNoteToLetter}>
+                  In Arztbrief umwandeln
+                </button>
+                <button className="btn btn-secondary" disabled={isAiBusy} onClick={handleExtractHighlights}>
+                  Kernpunkte extrahieren
+                </button>
+                <button
+                  className="btn btn-secondary"
+                  disabled={isAiBusy}
+                  onClick={() => setTranslateText(patient.notes ?? "")}
+                >
+                  Übersetzen
+                </button>
+              </div>
+              {aiError && <div className="auth-error">{aiError}</div>}
+
+              {aiDrafts && aiDrafts.length > 0 && (
+                <div style={{ marginTop: 14 }}>
+                  <div className="patient-meta" style={{ marginBottom: 6, fontWeight: 600 }}>
+                    KI-Entwürfe
+                  </div>
+                  {aiDrafts.map((draft) => (
+                    <div
+                      key={draft.id}
+                      style={{ display: "flex", justifyContent: "space-between", padding: "6px 0", cursor: "pointer" }}
+                      onClick={() => openAiDraft(draft)}
+                    >
+                      <span>{AI_DRAFT_TYPE_LABELS[draft.type]}</span>
+                      <span className="patient-meta">
+                        {AI_DRAFT_STATUS_LABELS[draft.status]} · {new Date(draft.createdAt).toLocaleString("de-DE")}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
+
+      {activeLetterDraft && (
+        <LetterDraftModal
+          draft={activeLetterDraft}
+          onClose={() => setActiveLetterDraft(null)}
+          onChanged={refreshAfterAiChange}
+        />
+      )}
+      {activeNoteDraft && (
+        <NoteDraftModal draft={activeNoteDraft} onClose={() => setActiveNoteDraft(null)} onChanged={refreshAfterAiChange} />
+      )}
+      {translateText !== null && <TranslateModal sourceText={translateText} onClose={() => setTranslateText(null)} />}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
+import multipart from "@fastify/multipart";
 import { env } from "./env.js";
 import { ensurePermissionsSeeded } from "./lib/rbac.js";
 import { ensureGoaeCodesSeeded } from "./lib/goaeSeedData.js";
@@ -16,6 +17,8 @@ import auditLogRoutes from "./modules/audit/audit.routes.js";
 import goaeCodesRoutes from "./modules/goaeCodes/goaeCodes.routes.js";
 import invoicesRoutes from "./modules/invoices/invoices.routes.js";
 import statsRoutes from "./modules/stats/stats.routes.js";
+import aiDraftsRoutes from "./modules/ai/aiDrafts.routes.js";
+import translateRoutes from "./modules/ai/translate.routes.js";
 
 export function buildApp() {
   const app = Fastify({
@@ -34,6 +37,10 @@ export function buildApp() {
     credentials: true,
   });
 
+  app.register(multipart, {
+    limits: { fileSize: 15 * 1024 * 1024 },
+  });
+
   app.register(authenticatePlugin);
 
   app.register(authRoutes);
@@ -47,6 +54,8 @@ export function buildApp() {
   app.register(goaeCodesRoutes);
   app.register(invoicesRoutes);
   app.register(statsRoutes);
+  app.register(aiDraftsRoutes);
+  app.register(translateRoutes);
 
   app.addHook("onReady", async () => {
     await ensurePermissionsSeeded();

@@ -1,12 +1,15 @@
-import type { Appointment, Case, GoaeCode, Invoice, InvoiceItem, OrganizationUnit, Patient, User } from "@prisma/client";
-import { decryptNullable } from "./crypto.js";
+import type { AiDraft, Appointment, Case, GoaeCode, Invoice, InvoiceItem, OrganizationUnit, Patient, User } from "@prisma/client";
+import { decryptField, decryptNullable } from "./crypto.js";
 import type {
   AdminUser,
+  AiDraft as AiDraftDto,
   Appointment as AppointmentDto,
   Case as CaseDto,
   GoaeCode as GoaeCodeDto,
   Invoice as InvoiceDto,
   InvoiceItem as InvoiceItemDto,
+  LetterDraftContent,
+  NoteDraftContent,
   OrganizationUnit as OrganizationUnitDto,
   Patient as PatientDto,
   User as UserDto,
@@ -111,6 +114,23 @@ export function toInvoiceDto(invoice: InvoiceWithItems): InvoiceDto {
     lastReminderAt: invoice.lastReminderAt ? invoice.lastReminderAt.toISOString() : null,
     totalCents: invoice.totalCents,
     items: invoice.items.map(toInvoiceItemDto),
+  };
+}
+
+export function toAiDraftDto(draft: AiDraft): AiDraftDto {
+  const content = JSON.parse(decryptField(draft.contentEnc)) as LetterDraftContent | NoteDraftContent;
+  return {
+    id: draft.id,
+    organizationId: draft.organizationId,
+    caseId: draft.caseId,
+    patientId: draft.patientId,
+    type: draft.type,
+    status: draft.status,
+    content,
+    createdByUserId: draft.createdByUserId,
+    createdAt: draft.createdAt.toISOString(),
+    updatedAt: draft.updatedAt.toISOString(),
+    appliedAt: draft.appliedAt ? draft.appliedAt.toISOString() : null,
   };
 }
 

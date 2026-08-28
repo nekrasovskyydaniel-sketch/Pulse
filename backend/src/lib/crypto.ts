@@ -19,8 +19,15 @@ export function encryptField(plaintext: string): string {
 
 /** Inverse of {@link encryptField}. Throws if the payload was tampered with. */
 export function decryptField(payload: string): string {
-  const [ivB64, tagB64, dataB64] = payload.split(".");
-  if (!ivB64 || !tagB64 || !dataB64) {
+  const parts = payload.split(".");
+  if (parts.length !== 3) {
+    throw new Error("Malformed encrypted field payload");
+  }
+  const [ivB64, tagB64, dataB64] = parts;
+  // Empty-string plaintext legitimately produces an empty ciphertext segment
+  // (base64 of a zero-length buffer is ""), so only iv/tag being absent is
+  // actually malformed — dataB64 == "" is valid and must not be rejected.
+  if (!ivB64 || !tagB64) {
     throw new Error("Malformed encrypted field payload");
   }
   const iv = Buffer.from(ivB64, "base64");

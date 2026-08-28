@@ -198,6 +198,7 @@ export const PERMISSIONS = [
   { key: "invoices:write", description: "Rechnungen erstellen, bearbeiten und mahnen" },
   { key: "goae_codes:manage", description: "GOÄ-Ziffern-Stammdaten verwalten" },
   { key: "stats:read", description: "Statistiken und Dashboard einsehen" },
+  { key: "ai:use", description: "KI-Assistenzfunktionen nutzen (Arztbrief, Dokumentenimport, Übersetzung)" },
 ] as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[number]["key"];
@@ -226,6 +227,7 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
       "appointments:write",
       "invoices:read",
       "invoices:write",
+      "ai:use",
     ],
   },
   {
@@ -239,6 +241,7 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
       "appointments:write",
       "invoices:read",
       "invoices:write",
+      "ai:use",
     ],
   },
 ];
@@ -408,3 +411,88 @@ export const doctorUtilizationEntrySchema = z.object({
   bookedMinutes: z.number().int(),
 });
 export type DoctorUtilizationEntry = z.infer<typeof doctorUtilizationEntrySchema>;
+
+// ---------------------------------------------------------------------------
+// KI-Assistenz (Phase 5): Arztbrief- und Notiz-Entwürfe, Übersetzung.
+// Jeder Entwurf durchläuft Entwurf -> Geprüft -> Übernommen/Verworfen und
+// wird nie automatisch in die Akte geschrieben (siehe ARCHITECTURE.md).
+// ---------------------------------------------------------------------------
+
+export const AiDraftType = ["NOTE_TO_LETTER", "DOCUMENT_TO_NOTE", "NOTE_HIGHLIGHTS"] as const;
+export type AiDraftType = (typeof AiDraftType)[number];
+
+export const AiDraftStatus = ["DRAFT", "REVIEWED", "APPLIED", "REJECTED"] as const;
+export type AiDraftStatus = (typeof AiDraftStatus)[number];
+
+export const letterDraftContentSchema = z.object({
+  subject: z.string(),
+  salutation: z.string(),
+  anamnese: z.string(),
+  befund: z.string(),
+  empfehlung: z.string(),
+  closing: z.string(),
+});
+export type LetterDraftContent = z.infer<typeof letterDraftContentSchema>;
+
+export const NoteHighlightCategory = ["ALLERGY", "MEDICATION", "DIAGNOSIS", "ACTION_ITEM", "OTHER"] as const;
+export type NoteHighlightCategory = (typeof NoteHighlightCategory)[number];
+
+export const noteDraftContentSchema = z.object({
+  summary: z.string(),
+  highlights: z.array(
+    z.object({
+      category: z.enum(NoteHighlightCategory),
+      text: z.string(),
+    }),
+  ),
+});
+export type NoteDraftContent = z.infer<typeof noteDraftContentSchema>;
+
+export const aiDraftSchema = z.object({
+  id: z.string().uuid(),
+  organizationId: z.string().uuid(),
+  caseId: z.string().uuid().nullable(),
+  patientId: z.string().uuid(),
+  type: z.enum(AiDraftType),
+  status: z.enum(AiDraftStatus),
+  content: z.union([letterDraftContentSchema, noteDraftContentSchema]),
+  createdByUserId: z.string().uuid(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  appliedAt: z.string().nullable(),
+});
+export type AiDraft = z.infer<typeof aiDraftSchema>;
+
+export const createNoteToLetterInputSchema = z.object({
+  patientId: z.string().uuid(),
+  caseId: z.string().uuid().optional().nullable(),
+});
+export type CreateNoteToLetterInput = z.infer<typeof createNoteToLetterInputSchema>;
+
+export const createNoteHighlightsInputSchema = z.object({
+  patientId: z.string().uuid(),
+  caseId: z.string().uuid().optional().nullable(),
+  text: z.string().min(1).max(20000),
+});
+export type CreateNoteHighlightsInput = z.infer<typeof createNoteHighlightsInputSchema>;
+
+export const updateAiDraftInputSchema = z.object({
+  content: z.union([letterDraftContentSchema, noteDraftContentSchema]),
+  markReviewed: z.boolean().optional(),
+});
+export type UpdateAiDraftInput = z.infer<typeof updateAiDraftInputSchema>;
+
+export const TranslationLanguage = ["DE", "EN", "RU", "UK", "AR"] as const;
+export type TranslationLanguage = (typeof TranslationLanguage)[number];
+
+export const translateInputSchema = z.object({
+  text: z.string().min(1).max(20000),
+  targetLanguage: z.enum(TranslationLanguage),
+});
+export type TranslateInput = z.infer<typeof translateInputSchema>;
+
+export const translateOutputSchema = z.object({
+  translatedText: z.string(),
+  provider: z.enum(["deepl", "claude"]),
+});
+export type TranslateOutput = z.infer<typeof translateOutputSchema>;

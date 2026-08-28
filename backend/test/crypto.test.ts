@@ -23,4 +23,14 @@ describe("field encryption", () => {
     const tampered = [iv, tag, Buffer.from("tampered").toString("base64")].join(".");
     expect(() => decryptField(tampered)).toThrow();
   });
+
+  it("round-trips an empty-string plaintext (base64 of a zero-length ciphertext is itself empty)", () => {
+    const encrypted = encryptField("");
+    expect(encrypted.split(".").length).toBe(3);
+    expect(decryptField(encrypted)).toBe("");
+  });
+
+  it("rejects a payload missing a segment entirely", () => {
+    expect(() => decryptField("only-two.segments")).toThrow("Malformed encrypted field payload");
+  });
 });

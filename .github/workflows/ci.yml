@@ -28,6 +28,10 @@ jobs:
       DATABASE_URL: postgresql://pulse:pulse@localhost:5432/pulse_test
       JWT_SECRET: ci-test-secret-do-not-use-in-production
       FIELD_ENCRYPTION_KEY: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+      # Tests mock the Anthropic SDK and fetch() — these never hit real APIs,
+      # they just need to be non-empty so getAnthropicClient() doesn't 503.
+      ANTHROPIC_API_KEY: "test-mock-key-not-real"
+      DEEPL_API_KEY: "test-deepl-key-not-real"
 
     steps:
       - uses: actions/checkout@v4

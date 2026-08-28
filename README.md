@@ -90,3 +90,22 @@ Neupatienten für einen wählbaren Zeitraum, ein Umsatz-Balkendiagramm, die
 häufigsten GOÄ-Ziffern sowie die Terminauslastung je Behandler. Alle
 Endpunkte liefern ausschließlich aggregierte Werte — keine Einzelpatienten-
 oder Namensdaten.
+
+## KI-Assistenz
+
+Auf der Patienten-Detailseite (Tab „Notizen") lassen sich Notizen KI-gestützt
+in einen strukturierten Arztbrief-Entwurf umwandeln, Kernpunkte (Allergien,
+Medikation, Diagnosen, offene Aufgaben) extrahieren, und Texte nach
+Deutsch/Englisch/Russisch/Ukrainisch/Arabisch übersetzen; im Tab „Fälle"
+lässt sich zusätzlich ein Dokument (PDF/Bild) importieren und als Notiz
+zusammenfassen. Jeder Entwurf durchläuft **Entwurf → Geprüft → Übernommen**
+(oder Verworfen) und wird nie automatisch in die Akte geschrieben — siehe
+`backend/src/lib/ai/guardrails.ts` für den festen Regelblock, der
+Diagnosevorschläge und Therapieentscheidungen ausschließt.
+
+Voraussetzung: `ANTHROPIC_API_KEY` in `backend/.env` (ohne diesen Key
+antworten die `/api/ai/*`-Endpunkte mit 503, der Rest von Pulse funktioniert
+unverändert). Optional zusätzlich `DEEPL_API_KEY` — wird dann für
+Deutsch/Englisch/Russisch/Ukrainisch genutzt (günstiger/schneller), Arabisch
+läuft immer über Claude. Berechtigung: `ai:use` (Arzt und Praxispersonal
+standardmäßig zugewiesen).
