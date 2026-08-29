@@ -41,3 +41,28 @@ existierte in keinem zugänglichen Repository; das Apple-orientierte
 Design-System (Farb-Tokens, Light/Dark Mode, `-apple-system`-Schriftstapel,
 „Live-Pille"-Statusanzeige) wurde daher direkt in React/CSS-Variablen nach der
 im Plan beschriebenen Spezifikation neu umgesetzt, statt migriert.
+
+## Farbschema „Midnight Galaxy"
+
+Das ursprüngliche Apple-Blau-Farbschema wurde durch die Farbkombination
+„Midnight Galaxy" ersetzt: Deep Purple `#2b1e3e`, Cosmic Blue `#4a4e8f`,
+Lavender `#a490c2`, Silver `#e6e6fa`. Da die Palette von Haus aus dunkel und
+dramatisch wirkt, wurde sie als eigenständiges Farbpaar für Light- und
+Dark-Mode umgesetzt statt nur den Akzentton auszutauschen:
+
+- **Light Mode:** Silver als Seitenhintergrund, weiße/silbrig getönte
+  Oberflächen für Karten, Deep Purple als Haupttextfarbe, Cosmic Blue als
+  Akzent (Buttons, aktive Navigation, Links).
+- **Dark Mode:** Deep Purple als Basis für Hintergrund und Oberflächen
+  (in Stufen aufgehellt für Kartenebenen), Silver als Haupttextfarbe,
+  Lavender als sekundärer Text, ein aufgehelltes Cosmic Blue als Akzent
+  (für ausreichenden Kontrast auf dunklem Grund).
+
+Alle Tokens liegen zentral in `frontend/src/styles/tokens.css`; `global.css`
+referenziert ausschließlich diese CSS-Variablen, sodass die Umstellung ohne
+Änderungen an einzelnen Komponenten wirkt. Die semantischen Status-Farben
+(`--color-danger`/`--color-warning`/`--color-success`) blieben unverändert,
+da sie unabhängig vom Farbschema als Warn-/Erfolgssignale erkennbar bleiben
+müssen (z. B. überfällige Rechnungen, Allergie-Hinweise). Die Schriftart
+(`-apple-system`-Stapel) wurde nicht angepasst, da die Anpassung explizit nur
+die Farbkombination betraf.
