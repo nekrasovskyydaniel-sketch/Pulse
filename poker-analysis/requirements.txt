@@ -1,0 +1,11 @@
+opencv-python-headless>=4.9
+pytesseract>=0.3.10
+Pillow>=10.0
+pandas>=2.1
+numpy>=1.26
+plotly>=5.20
+matplotlib>=3.8
+streamlit>=1.35
+PyYAML>=6.0
+pytest>=8.0
+jinja2>=3.1
