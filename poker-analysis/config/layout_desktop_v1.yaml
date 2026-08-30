@@ -1,0 +1,402 @@
+client: ggpoker_desktop_SYNTHETIC_PLACEHOLDER
+resolution:
+- 1280
+- 800
+_hinweis: PLATZHALTER-KONFIGURATION. Kalibriert auf synthetische Test-Screenshots
+  (scripts/generate_sample_screenshot.py), NICHT auf den echten GGPoker Desktop-Client.
+  Vor Produktivnutzung mit echten Screenshots neu kalibrieren (siehe scripts/calibrate_roi.py
+  und README-Abschnitt 'Kalibrierung').
+screenshot_types:
+  table_snapshot:
+  - name: table_name
+    kind: text
+    x: 20
+    y: 20
+    w: 300
+    h: 30
+  - name: tournament_id
+    kind: text
+    x: 20
+    y: 55
+    w: 300
+    h: 30
+  - name: pot_size
+    kind: number
+    x: 560
+    y: 270
+    w: 160
+    h: 30
+  - name: board_card_1
+    kind: card
+    x: 477
+    y: 340
+    w: 55
+    h: 80
+  - name: board_card_2
+    kind: card
+    x: 542
+    y: 340
+    w: 55
+    h: 80
+  - name: board_card_3
+    kind: card
+    x: 607
+    y: 340
+    w: 55
+    h: 80
+  - name: board_card_4
+    kind: card
+    x: 672
+    y: 340
+    w: 55
+    h: 80
+  - name: board_card_5
+    kind: card
+    x: 737
+    y: 340
+    w: 55
+    h: 80
+  - name: seat1_name
+    kind: text
+    x: 530
+    y: 620
+    w: 220
+    h: 24
+  - name: seat1_stack
+    kind: number
+    x: 530
+    y: 646
+    w: 100
+    h: 24
+  - name: seat1_position
+    kind: text
+    x: 640
+    y: 646
+    w: 100
+    h: 24
+  - name: seat1_action
+    kind: text
+    x: 530
+    y: 672
+    w: 220
+    h: 24
+  - name: hero_card_1
+    kind: card
+    x: 530
+    y: 700
+    w: 55
+    h: 80
+  - name: hero_card_2
+    kind: card
+    x: 590
+    y: 700
+    w: 55
+    h: 80
+  - name: seat2_name
+    kind: text
+    x: 900
+    y: 520
+    w: 220
+    h: 24
+  - name: seat2_stack
+    kind: number
+    x: 900
+    y: 546
+    w: 100
+    h: 24
+  - name: seat2_position
+    kind: text
+    x: 1010
+    y: 546
+    w: 100
+    h: 24
+  - name: seat2_action
+    kind: text
+    x: 900
+    y: 572
+    w: 220
+    h: 24
+  - name: seat3_name
+    kind: text
+    x: 980
+    y: 280
+    w: 220
+    h: 24
+  - name: seat3_stack
+    kind: number
+    x: 980
+    y: 306
+    w: 100
+    h: 24
+  - name: seat3_position
+    kind: text
+    x: 1090
+    y: 306
+    w: 100
+    h: 24
+  - name: seat3_action
+    kind: text
+    x: 980
+    y: 332
+    w: 220
+    h: 24
+  - name: seat4_name
+    kind: text
+    x: 530
+    y: 40
+    w: 220
+    h: 24
+  - name: seat4_stack
+    kind: number
+    x: 530
+    y: 66
+    w: 100
+    h: 24
+  - name: seat4_position
+    kind: text
+    x: 640
+    y: 66
+    w: 100
+    h: 24
+  - name: seat4_action
+    kind: text
+    x: 530
+    y: 92
+    w: 220
+    h: 24
+  - name: seat5_name
+    kind: text
+    x: 90
+    y: 280
+    w: 220
+    h: 24
+  - name: seat5_stack
+    kind: number
+    x: 90
+    y: 306
+    w: 100
+    h: 24
+  - name: seat5_position
+    kind: text
+    x: 200
+    y: 306
+    w: 100
+    h: 24
+  - name: seat5_action
+    kind: text
+    x: 90
+    y: 332
+    w: 220
+    h: 24
+  - name: seat6_name
+    kind: text
+    x: 180
+    y: 520
+    w: 220
+    h: 24
+  - name: seat6_stack
+    kind: number
+    x: 180
+    y: 546
+    w: 100
+    h: 24
+  - name: seat6_position
+    kind: text
+    x: 290
+    y: 546
+    w: 100
+    h: 24
+  - name: seat6_action
+    kind: text
+    x: 180
+    y: 572
+    w: 220
+    h: 24
+  hand_summary:
+  - name: table_name
+    kind: text
+    x: 20
+    y: 20
+    w: 300
+    h: 30
+  - name: pot_size
+    kind: number
+    x: 500
+    y: 60
+    w: 160
+    h: 30
+  - name: board_card_1
+    kind: card
+    x: 460
+    y: 110
+    w: 55
+    h: 80
+  - name: board_card_2
+    kind: card
+    x: 525
+    y: 110
+    w: 55
+    h: 80
+  - name: board_card_3
+    kind: card
+    x: 590
+    y: 110
+    w: 55
+    h: 80
+  - name: board_card_4
+    kind: card
+    x: 655
+    y: 110
+    w: 55
+    h: 80
+  - name: board_card_5
+    kind: card
+    x: 720
+    y: 110
+    w: 55
+    h: 80
+  - name: seat1_name
+    kind: text
+    x: 40
+    y: 230
+    w: 250
+    h: 24
+  - name: seat1_cards
+    kind: card_group
+    x: 300
+    y: 230
+    w: 160
+    h: 24
+  - name: seat1_result
+    kind: text
+    x: 470
+    y: 230
+    w: 150
+    h: 24
+  - name: seat2_name
+    kind: text
+    x: 40
+    y: 300
+    w: 250
+    h: 24
+  - name: seat2_cards
+    kind: card_group
+    x: 300
+    y: 300
+    w: 160
+    h: 24
+  - name: seat2_result
+    kind: text
+    x: 470
+    y: 300
+    w: 150
+    h: 24
+  - name: seat3_name
+    kind: text
+    x: 40
+    y: 370
+    w: 250
+    h: 24
+  - name: seat3_cards
+    kind: card_group
+    x: 300
+    y: 370
+    w: 160
+    h: 24
+  - name: seat3_result
+    kind: text
+    x: 470
+    y: 370
+    w: 150
+    h: 24
+  - name: seat4_name
+    kind: text
+    x: 40
+    y: 440
+    w: 250
+    h: 24
+  - name: seat4_cards
+    kind: card_group
+    x: 300
+    y: 440
+    w: 160
+    h: 24
+  - name: seat4_result
+    kind: text
+    x: 470
+    y: 440
+    w: 150
+    h: 24
+  - name: seat5_name
+    kind: text
+    x: 40
+    y: 510
+    w: 250
+    h: 24
+  - name: seat5_cards
+    kind: card_group
+    x: 300
+    y: 510
+    w: 160
+    h: 24
+  - name: seat5_result
+    kind: text
+    x: 470
+    y: 510
+    w: 150
+    h: 24
+  - name: seat6_name
+    kind: text
+    x: 40
+    y: 580
+    w: 250
+    h: 24
+  - name: seat6_cards
+    kind: card_group
+    x: 300
+    y: 580
+    w: 160
+    h: 24
+  - name: seat6_result
+    kind: text
+    x: 470
+    y: 580
+    w: 150
+    h: 24
+  tournament_result:
+  - name: tournament_name
+    kind: text
+    x: 40
+    y: 40
+    w: 500
+    h: 36
+  - name: buy_in
+    kind: number
+    x: 40
+    y: 100
+    w: 500
+    h: 36
+  - name: field_size
+    kind: number
+    x: 40
+    y: 160
+    w: 500
+    h: 36
+  - name: finish_place
+    kind: number
+    x: 40
+    y: 220
+    w: 500
+    h: 36
+  - name: prize
+    kind: number
+    x: 40
+    y: 280
+    w: 500
+    h: 36
+  - name: finished_at
+    kind: text
+    x: 40
+    y: 340
+    w: 500
+    h: 36

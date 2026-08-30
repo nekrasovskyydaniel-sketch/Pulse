@@ -1,0 +1,16 @@
+{
+  "hands": [
+    {
+      "hand_id": "hand001",
+      "tournament_id": "TID-2024-778215",
+      "small_blind": 100,
+      "big_blind": 200,
+      "screenshots": [
+        {"path": "tests/sample_data/sample_table_snapshot_hand001_preflop.png", "type": "table_snapshot", "street": "preflop"},
+        {"path": "tests/sample_data/sample_table_snapshot_hand001_flop.png", "type": "table_snapshot", "street": "flop"},
+        {"path": "tests/sample_data/sample_table_snapshot_hand001_turn.png", "type": "table_snapshot", "street": "turn"},
+        {"path": "tests/sample_data/sample_table_snapshot_hand001_river.png", "type": "table_snapshot", "street": "river"}
+      ]
+    }
+  ]
+}
